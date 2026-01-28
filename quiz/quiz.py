@@ -96,63 +96,53 @@ def analyze_news(news_text, main_category):
 
 # --- [실행부: DB 연동 버전] ---
 
-def main():
-    # 1. DB에서 기사 선택
-    news_rows = get_news_list_from_db()
-    if not news_rows: return
+def start_quiz_session(mode, targets):
 
-    print("\n[ 📥 DB에 저장된 최신 뉴스 ]")
-    for row in news_rows:
-        print(f"[{row[0]}] ({row[2]}) {row[1]}")
-    
-    try:
-        choice = int(input("\n퀴즈를 풀 기사 ID를 선택하세요: "))
-        selected_news = next((r for r in news_rows if r[0] == choice), None)
-        
-        if not selected_news:
-            print("❌ 잘못된 ID입니다.")
-            return
+    quizzes_to_solve = []
 
-        # 2. 분석 시작
-        mode, targets = analyze_news(selected_news[3], selected_news[2])
-        
-        quizzes_to_solve = []
-        if mode == "SUB_MODE":
-            for cat in targets:
-                q = get_quiz('sub', cat)
-                if q: quizzes_to_solve.append(q)
-        else:
-            q = get_quiz('root', targets[0])
+    if mode == "SUB_MODE":
+        # 동점인 모든 소분류에 대해 각각 퀴즈 1개씩 추출
+        for cat in targets:
+            q = get_quiz('sub', cat)
             if q: quizzes_to_solve.append(q)
+    else:
+        # 근본 퀴즈 모드
+        q = get_quiz('root', targets[0] if isinstance(targets, list) else targets)
+        if q: quizzes_to_solve.append(q)
 
-        # 3. 퀴즈 진행 (기존 quiz.py 로직 동일)
-        if not quizzes_to_solve:
-            print("❌ 매칭되는 퀴즈가 없습니다.")
-            return
+    if not quizzes_to_solve:
+        print("❌ 출제할 퀴즈가 없습니다.")
+        return
 
-        print(f"\n📝 총 {len(quizzes_to_solve)}개의 문제가 준비되었습니다. 파이팅! 🔥")
-        score_count = 0
+    print(f"\n📝 총 {len(quizzes_to_solve)}개의 문제가 준비되었습니다. 파이팅! 🔥")
+    score_count = 0 
 
-        for i, quiz in enumerate(quizzes_to_solve, 1):
-            print("-" * 50)
-            print(f"[문제 {i}] {quiz['question']}")
-            for opt in quiz['options']:
-                print(opt)
-            
+    for i, quiz in enumerate(quizzes_to_solve, 1):
+        print("-" * 50)
+        print(f"[문제 {i}] {quiz['question']}")
+        for opt in quiz['options']:
+            print(opt)
+        
+        try:
             user_input = input("\n정답 번호를 입력하세요: ").strip()
-            if user_input.isdigit() and int(user_input) == quiz['answer']:
+            user_answer = int(user_input)
+            
+            if user_answer == quiz['answer']:
                 print("\n✅ 정답입니다!")
                 score_count += 1
             else:
-                print(f"\n❌ 오답입니다. 정답은 {quiz['answer']}번!")
+                print(f"\n❌ 오답입니다. (정답: {quiz['answer']})")
                 print(f"💡 해설: {quiz['explanation']}")
+                
+        except ValueError:
+            print("\n⚠️ 숫자만 입력해 주세요!")
 
-        print("\n" + "=" * 50)
-        print(f"🎊 완료! 최종 점수: {score_count} / {len(quizzes_to_solve)}")
-        print("=" * 50)
+    print("\n" + "=" * 50)
+    print(f"🎊 퀴즈 완료! 결과: {score_count} / {len(quizzes_to_solve)}")
+    print("=" * 50)
 
-    except ValueError:
-        print("⚠️ 숫자를 입력해주세요.")
 
 if __name__ == "__main__":
-    main()
+    sample_text = "테스트용 뉴스 본문입니다."
+    mode, targets = analyze_news(sample_text, "경제")
+    start_quiz_session(mode, targets)
