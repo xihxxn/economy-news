@@ -41,40 +41,47 @@ def get_quiz(q_type, category_name):
 def analyze_news(news_text):
     category_map = load_category_map()
     total_scores = {cat: 0 for cat in category_map.keys()}
-    analysis_details = {}
+    analysis_details = {} # 각 소분류별로 발견된 {단어: 횟수} 저장
 
-    # 1. 점수 계산
     for cat, keywords in category_map.items():
-        found_words = {}
+        found_in_this_cat = {}
         for word in keywords:
             count = news_text.count(word)
             if count > 0:
-                found_words[word] = count
+                found_in_this_cat[word] = count
                 total_scores[cat] += count
-        if found_words:
-            analysis_details[cat] = found_words
+        
+        # 단어가 하나라도 발견된 소분류만 저장
+        if found_in_this_cat:
+            analysis_details[cat] = found_in_this_cat
 
-    # 2. 최고 점수 확인
-    max_score = max(total_scores.values())
-
-    # 3. 키워드가 하나도 없는 경우 (0점)
+    # 점수가 하나도 없을 경우 처리
+    max_score = max(total_scores.values()) if total_scores else 0
     if max_score == 0:
-        # 대분류 중 하나를 랜덤 선택하여 근본 퀴즈로 전환
-        root_categories = ['경제', '금융', '증권', '기업', '부동산']
-        selected_root = random.choice(root_categories)
-        print(f"📊 [분석 결과]: 관련 키워드 없음 -> [{selected_root}] 근본 퀴즈로 대체합니다.")
-        return "ROOT_MODE", selected_root
+        return "ROOT_MODE", random.choice(['경제', '금융', '증권', '기업', '부동산'])
 
-    # 4. 동점자 모두 추출 (n개의 소분류)
+    # 최고 점수 소분류들 (n개)
     best_categories = [cat for cat, score in total_scores.items() if score == max_score]
+
+    # --- 여기서부터 출력부 ---
+    print("\n📊 [기사 분석 상세 리포트]")
+    print("=" * 60)
     
-    # 분석 리포트 출력
-    print("\n📊 [기사 분석 리포트]")
-    for cat in best_categories:
-        word_info = ", ".join([f"'{w}'({c}회)" for w, c in analysis_details[cat].items()])
-        print(f"⭐ 채택됨: {cat} (점수: {max_score}) | 발견 단어: {word_info}")
+    # 1. 모든 감지된 소분류와 단어 빈도 출력
+    for cat, words in analysis_details.items():
+        # 단어들을 '단어(n회)' 형태로 합치기
+        word_details = ", ".join([f"'{w}'({c}회)" for w, c in words.items()])
+        
+        # 채택된 소분류에는 별표(⭐) 표시
+        marker = "⭐ [채택]" if cat in best_categories else "   [후보]"
+        print(f"{marker} {cat:<10} | 총점: {total_scores[cat]:>2}점 | 발견: {word_details}")
+
+    print("=" * 60)
+    print(f"✅ 최종적으로 {len(best_categories)}개의 카테고리 퀴즈를 출제합니다.\n")
     
     return "SUB_MODE", best_categories
+
+
 # --- 3. 실행부 ---
 
 def main():
@@ -92,7 +99,7 @@ def main():
 
     한은은 올해 상반기 지역 경제도 소폭 개선될 것으로 내다봤다. 한은은 “반도체 등 주요 제조업의 견조한 성장과 정부의 확장 재정 등에 힘입어 대부분 권역에서 소폭 개선되거나 강보합세를 보일 것”이라고 전망했다. 정민수 한은 지역경제조사팀장은 “지난해 하반기 정부 소비쿠폰 효과가 전 권역에서 나타났다”며 “(올해도) 정부 확장 재정이 성장을 조금 더 개선하는 효과가 전국적으로 나타날 것”이라고 설명했다.
     """ 
-    
+
     mode, targets = analyze_news(news_content)
     
     quizzes_to_solve = []
@@ -107,12 +114,54 @@ def main():
         q = get_quiz('root', targets)
         if q: quizzes_to_solve.append(q)
 
-    # 추출된 모든 퀴즈 풀기
-    print(f"\n📝 총 {len(quizzes_to_solve)}개의 문제가 준비되었습니다.")
+
+    if not quizzes_to_solve:
+        print("❌ 출제할 퀴즈가 없습니다.")
+        return
+
+    print(f"\n📝 총 {len(quizzes_to_solve)}개의 문제가 준비되었습니다. 파이팅! 🔥")
+    
+    score_count = 0  # 맞춘 개수 카운트
+
     for i, quiz in enumerate(quizzes_to_solve, 1):
-        print(f"\n[문제 {i}] {quiz['question']}")
+        print("-" * 50)
+        print(f"[문제 {i}] {quiz['question']}")
         for opt in quiz['options']:
             print(opt)
+        
+        # 1. 사용자 입력 받기
+        try:
+            user_input = input("\n정답 번호를 입력하세요 (예: 1): ").strip()
+            
+            # 숫자가 아닌 것을 입력했을 때를 대비한 예외 처리
+            user_answer = int(user_input)
+            
+            # 2. 정답 확인
+            if user_answer == quiz['answer']:
+                print("\n✅ 정답입니다! 정말 똑똑하시네요! 👏")
+                score_count += 1
+            else:
+                print(f"\n❌ 아쉽게도 오답입니다... (선택: {user_answer} / 정답: {quiz['answer']})")
+                print(f"💡 해설: {quiz['explanation']}")
+                
+        except ValueError:
+            print("\n⚠️ 숫자(1, 2, 3, 4)만 입력해 주세요! 이번 문제는 무효 처리됩니다.")
+
+    # 3. 최종 결과 리포트
+    print("\n" + "=" * 50)
+    print(f"🎊 모든 퀴즈 완료! 결과: {score_count} / {len(quizzes_to_solve)}")
+    if score_count == len(quizzes_to_solve):
+        print("🏆 만점입니다! 오늘 경제 뉴스 완벽 이해 완료!")
+    else:
+        print("📚 틀린 문제는 다시 한번 복습해 보세요!")
+    print("=" * 50)
 
 if __name__ == "__main__":
     main()
+
+
+# 나중에 기사 DB에서 한 행을 읽어왔다고 가정하면
+# news_row = {"title": "금리 동결 결정", "content": "한은이 이번에...", "category": "금융"}
+
+# # 함수 호출 시 카테고리 정보를 함께 전달!
+# today_quizzes = analyze_and_get_quizzes(news_row['content'], news_row['category'])
