@@ -4,7 +4,11 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(current_dir)
 sys.path.append(parent_dir)
 
-import prompts
+try:
+    from . import prompts
+except ImportError:
+    import prompts
+
 from groq import Groq
 from config import GROQ_API_KEY
 
