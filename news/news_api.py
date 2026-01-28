@@ -10,15 +10,16 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(os.path.dirname(__file__))))
 import config
 
-# --- 1. DB 초기화 함수 ---
+# --- 1. DB 초기화 (title에 UNIQUE 제약 조건 추가) ---
 def init_db():
     conn = sqlite3.connect('news_storage.db')
     cursor = conn.cursor()
+    # title에 UNIQUE를 걸어서 중복 저장을 원천 차단합니다.
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS news_data (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             category TEXT,
-            title TEXT,
+            title TEXT UNIQUE, 
             content TEXT,
             url TEXT,
             collected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -29,7 +30,7 @@ def init_db():
 
 # --- 2. 네이버 뉴스 본문 크롤러 ---
 def get_content(url):
-    headers = {"User-Agent": "Mozilla/5.0..."}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
     try:
         if "naver.com" not in url: return None
         res = requests.get(url, headers=headers)
@@ -53,33 +54,45 @@ def collect_all_categories():
     }
 
     for cat in categories:
-        print(f"📡 [{cat}] 카테고리 기사 수집 중...")
+        print(f"\n📡 [{cat}] 카테고리 기사 수집 시작...")
         url = f"https://openapi.naver.com/v1/search/news.json?query={cat}&display=10&sort=sim"
         
-        res = requests.get(url, headers=headers)
-        items = res.json().get('items', [])
+        try:
+            res = requests.get(url, headers=headers)
+            items = res.json().get('items', [])
+        except:
+            print(f"❌ {cat} 검색 API 호출 실패")
+            continue
         
         saved_count = 0
         for item in items:
-            if saved_count >= 3: break # 카테고리당 3개만!
+            if saved_count >= 3: break 
             
             link = item['link']
-            # 네이버 뉴스 링크만 골라내기
-            if "n.news.naver.com" in link or "news.naver.com" in link:
-                body = get_content(link)
+            if "news.naver.com" in link:
+                title = html.unescape(item['title'].replace('<b>', '').replace('</b>', ''))
                 
-                if body and len(body) > 200: # 본문이 너무 짧은 건 패스
-                    title = html.unescape(item['title'].replace('<b>', '').replace('</b>', ''))
-                    
-                    cursor.execute(
-                        "INSERT INTO news_data (category, title, content, url) VALUES (?, ?, ?, ?)",
-                        (cat, title, body, link)
-                    )
-                    saved_count += 1
-                    print(f"   ✅ 저장 성공: {title[:20]}...")
-                    time.sleep(0.5) # 서버 부하 방지용 매너 타임
+                # 중복 체크 로직: DB에 이미 제목이 있는지 확인
+                cursor.execute("SELECT id FROM news_data WHERE title = ?", (title,))
+                if cursor.fetchone():
+                    print(f"   ⏩ 건너뜀 (이미 저장된 기사): {title[:20]}...")
+                    continue
+
+                body = get_content(link)
+                if body and len(body) > 200:
+                    try:
+                        cursor.execute(
+                            "INSERT INTO news_data (category, title, content, url) VALUES (?, ?, ?, ?)",
+                            (cat, title, body, link)
+                        )
+                        conn.commit() # 하나 저장할 때마다 바로 커밋
+                        saved_count += 1
+                        print(f"   ✅ 저장 성공: {title[:20]}...")
+                        time.sleep(0.5) 
+                    except sqlite3.IntegrityError:
+                        # UNIQUE 제약 조건으로 인해 중복 발생 시 예외 처리
+                        print(f"   ⏩ 중복 감지(DB): {title[:15]}...")
         
-    conn.commit()
     conn.close()
     print("\n✨ 모든 수집 작업이 완료되었습니다!")
 
