@@ -1,6 +1,12 @@
-import summarize.prompts as prompts 
+import os, sys
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+sys.path.append(parent_dir)
+
+import prompts
 from groq import Groq
-from summarize.config import GROQ_API_KEY
+from config import GROQ_API_KEY
 
 client = Groq(api_key=GROQ_API_KEY)
 

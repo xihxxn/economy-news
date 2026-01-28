@@ -1,25 +1,64 @@
-import summarize.ai_processor as ai_processor
+import sqlite3
+import os
+import ai_processor  # 아까 수정한 ai_processor
 
-def test_drive():
-    news = """
-        지난해 서울 강남3구 및 한강벨트 지역은 집값이 급등한 반면 지방 부동산은 침체에 빠지면서 전국 아파트값 상하위 격차가 14배 수준으로 벌어졌다.
-        26일 한국부동산원에 따르면 지난해 12월 기준 전국 아파트 매매시장에서 고가 주택과 저가 주택 간 평균 가격차를 나타내는 5분위 배율은 14.45로 집계됐다.
-        12월 전국 5분위 가격은 13억4296만원, 1분위 가격은 9292만원이었다.
-        5분위 배율은 주택 가격 상위 20% 평균(5분위 가격)을 하위 20% 평균(1분위 가격)으로 나눈 값이다. 배율이 높을수록 가격 격차가 크다는 뜻이다.
-        연간 5분위 배율 추이를 살펴보면 지난해 1월 12.80에서 3월(13.08)까지 상승하다 4월(13.02) 한 차례 소폭 하락한 뒤 줄곧 상승세를 이어가 연초 대비 1.65포인트 확대됐다.
-        전국 5분위 배율은 2021년 7∼12월 12.70으로 최고점을 찍은 뒤 한동안 하락했다가 다시 상승해 2024년 11월(12.75) 최고치를 경신했고, 올해 들어서도 계속 상승하며 상하위 간 격차를 벌려 왔다.
-        서울은 12월 5분위 가격이 29억3126만원, 1분위는 3억9717만원으로 5분위 배율은 7.38을 기록했다.
-        민간 통계인 KB부동산 집계로도 작년 전국 5분위 배율은 연중 줄곧 최고치를 경신하며 상승해 12월에는 12.8까지 올랐다. 서울은 6.9로 나타났다.
-        KB부동산 기준 전국 1분위 평균가격은 1억1519만원, 5분위 가격은 14억7880만원이었고 서울 1분위는 4억9877만원, 5분위는 34억3849만원으로 조사됐다.
-        지난해 서울 아파트 가격이 강남3구와 한강벨트를 중심으로 크게 오른 반면 비수도권은 침체를 벗어나지 못하면서 상하위 간 격차가 커진 것으로 풀이된다.   부동산원에 따르면 지난해 서울 아파트 가격은 전년 말 대비 8.98% 올랐다.
-        송파구(22.52%), 성동구(18.75%), 서초구(15.26%), 강남구(14.67%), 마포구(14.22%) 등이 두드러진 상승률을 보였다.
-        반면 비수도권은 울산 등 일부 지역을 제외하면 대부분 마이너스를 기록하며 1.08% 하락했다.
-        남혁우 우리은행 부동산연구원은 “지난해 아파트 시장은 양극화 중에서도 ‘초양극화’에 해당할 것”이라며 “서울 강남 3구, 그 안에서도 압구정과 잠실 등 가장 인기 있는 곳의 가격이 빠르게 올라 주변으로 상승세가 퍼지고 이어 한강 벨트로 확산하면서 전체적인 격차 확대에 영향을 미쳤다”고 설명했다.
-        """
+def get_news_from_db():
+    # 1. DB 연결 (경로 주의!)
+    base_path = os.path.dirname(os.path.abspath(__file__))
+    db_path = os.path.join(os.path.dirname(base_path), 'news_storage.db')
     
-    result = ai_processor.run_analysis(news, 1, "부동산", "부동산")
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
     
-    print(result)
+    # 2. 저장된 기사 목록 불러오기
+    cursor.execute("SELECT id, category, title, content FROM news_data ORDER BY id DESC LIMIT 10")
+    rows = cursor.fetchall()
+    conn.close()
+    
+    if not rows:
+        print("❌ DB에 저장된 기사가 없습니다. 수집기를 먼저 돌려주세요!")
+        return None
+
+    print("\n[ 📥 DB에서 불러온 최신 뉴스 ]")
+    for row in rows:
+        print(f"[{row[0]}] ({row[1]}) {row[2]}")
+    
+    selected_id = int(input("\n분석할 기사의 ID 번호를 입력하세요: "))
+    
+    # 3. 선택한 기사의 본문 반환
+    for row in rows:
+        if row[0] == selected_id:
+            return {
+                "category": row[1],
+                "title": row[2],
+                "content": row[3]
+            }
+    return None
+
+def main():
+    # 기사 가져오기
+    news_item = get_news_from_db()
+    
+    if news_item:
+        print(f"\n🚀 '{news_item['title']}' 기사를 분석합니다...")
+        
+        # 난이도와 관심사 설정 (테스트용)
+        level = 3
+        interest = "투자 기회"
+        
+        # 4. AI 프로세서 호출 (news_item['content']를 넘김!)
+        result = ai_processor.run_analysis(
+            news_item['content'], 
+            level, 
+            news_item['category'], 
+            interest
+        )
+        
+        print("\n" + "="*50)
+        print(f"✨ AI 분석 결과 (난이도: {level})")
+        print("-" * 50)
+        print(result)
+        print("="*50)
 
 if __name__ == "__main__":
-    test_drive()
+    main()
