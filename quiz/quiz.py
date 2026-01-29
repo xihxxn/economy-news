@@ -128,37 +128,38 @@ def start_quiz_session(mode, targets, news_content=None): # news_content는 이�
 
 # --- [메인 실행부] ---
 # DB에서 갖고오기 version
-if __name__ == "__main__":
-    news_rows = get_news_list_from_db()
-    if news_rows:
-        for row in news_rows:
-            print(f"[{row[0]}] {row[1]}")
+# if __name__ == "__main__":
+#     news_rows = get_news_list_from_db()
+#     if news_rows:
+#         for row in news_rows:
+#             print(f"[{row[0]}] {row[1]}")
         
-        choice = int(input("\n기사 ID 입력: "))
-        selected = next((r for r in news_rows if r[0] == choice), None)
+#         choice = int(input("\n기사 ID 입력: "))
+#         selected = next((r for r in news_rows if r[0] == choice), None)
         
-        if selected:
-            mode, targets = analyze_news(selected[3], selected[2])
-            start_quiz_session(mode, targets)
+#         if selected:
+#             mode, targets = analyze_news(selected[3], selected[2])
+#             start_quiz_session(mode, targets)
 
 # 기사 하드코딩 version
-# if __name__ == "__main__":
-#     # --- [테스트용 데이터 설정] ---
-#     test_title = "삼성전자, 기관 매수세에 힘입어 국내증시 반등 견인"
-#     test_category = "경제"
-#     test_content = """
-#     한국은행의 기준 금리 인상 결정은 향후 통화 긴축 기조를 명확히 보여주었습니다. (금리/통화 +2점)
-#     이에 대응해 삼성전자는 경영 효율화를 선언하고 분기 실적 개선에 총력을 다하고 있습니다. (실적/경영 +2점)
-#     이 소식이 전해지자 국내증시 시장에서는 기관 매수세가 몰리며 지수가 반등했습니다. (국내증시 +2점)
-#     """
+if __name__ == "__main__":
+    # --- [테스트용 데이터 설정] ---
+    test_title = "삼성전자, 기관 매수세에 힘입어 국내증시 반등 견인"
+    test_category = "경제"
+    test_content = """
+    한국은행의 기준 금리 인상 결정은 향후 통화 긴축 기조를 명확히 보여주었습니다. (금리/통화 +2점)
+    이에 대응해 삼성전자는 경영 효율화를 선언하고 분기 실적 개선에 총력을 다하고 있습니다. (실적/경영 +2점)
+    이 소식이 전해지자 국내증시 시장에서는 기관 매수세가 몰리며 지수가 반등했습니다. (국내증시 +2점)
+    """
 
-#     print("🧪 [테스트 모드] DB 연결 없이 직접 입력한 기사로 로직을 검증합니다.")
-#     print(f"📰 제목: {test_title}")
-#     print("-" * 60)
+    print("🧪 [테스트 모드] DB 연결 없이 직접 입력한 기사로 로직을 검증합니다.")
+    print(f"📰 제목: {test_title}")
+    print("-" * 60)
 
-#     # 1. 시현님의 키워드 카운트 분석 실행
-#     mode, targets = analyze_news(test_content, test_category)
+    # 1. 시현님의 키워드 카운트 분석 실행
+    mode, targets = analyze_news(test_content, test_category)
     
-#     # 2. 분석 결과에 따른 퀴즈 세션 시작
-#     # (이미 만들어둔 start_quiz_session 함수를 그대로 호출)
-#     start_quiz_session(mode, targets)
+    # 2. 분석 결과에 따른 퀴즈 세션 시작
+    # (이미 만들어둔 start_quiz_session 함수를 그대로 호출)
+    start_quiz_session(mode, targets)
+ 
