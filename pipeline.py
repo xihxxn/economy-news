@@ -48,7 +48,7 @@ def run_total_pipeline():
         mode, targets = quiz_logic.analyze_news(content, category)
         
         # quiz.py의 메인 퀴즈 풀이 로직 실행
-        quiz_logic.start_quiz_session(mode, targets)
+        quiz_logic.start_quiz_session(mode, targets, content)
 
     except Exception as e:
         print(f"❌ 파이프라인 중단: {e}")
